@@ -12,14 +12,14 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Lint
         run: pipx run ruff check .
 
   security:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Scan for secrets
         if: github.actor != 'dependabot[bot]'
         uses: gitleaks/gitleaks-action@v2
@@ -36,7 +36,7 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate compose config
         run: |
           printf 'OLLAMA_HOST=http://x\nOLLAMA_MODEL=x\n' > .env
