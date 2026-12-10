@@ -1,5 +1,7 @@
 # scratch-langchain
 
+[![CI](https://github.com/drintoul/scratch-langchain/actions/workflows/ci.yaml/badge.svg)](https://github.com/drintoul/scratch-langchain/actions/workflows/ci.yaml)
+
 Minimal LangChain "Hello World" app running in Docker, backed by an existing
 Ollama service (Ollama is **not** started by compose — the app connects to one
 you already run).
@@ -12,7 +14,11 @@ you already run).
 
 ## Setup
 
-Edit `.env`:
+Copy the example env file and edit it (`.env` is gitignored):
+
+```sh
+cp .env.example .env
+```
 
 | Variable       | Description                                              |
 | -------------- | -------------------------------------------------------- |
@@ -47,12 +53,11 @@ docker run --env-file .env --add-host=host.docker.internal:host-gateway scratch-
 | `requirements.txt`    | Python deps (`langchain-ollama`)               |
 | `docker-compose.yaml` | Single `app` service (`langchain-app`)         |
 | `.env`                | Secrets/config (gitignored)                    |
+| `.env.example`        | Committed template for `.env`                  |
 
-## Contributing & Security
+## Security
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report issues and submit
-changes, and [SECURITY.md](SECURITY.md) for the vulnerability reporting
-policy.
+See [SECURITY.md](SECURITY.md) for the vulnerability reporting policy.
 
 ## License
 

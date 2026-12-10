@@ -1,1 +1,1 @@
-langchain-ollama
+langchain-ollama==1.2.0

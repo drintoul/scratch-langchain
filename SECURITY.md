@@ -15,7 +15,7 @@ versions.
 **Do not open a public issue for security vulnerabilities.**
 
 Report privately via
-[GitHub Security Advisories](https://docs.github.com/en/code-security/security-advisories)
+[GitHub Security Advisories](https://github.com/drintoul/scratch-langchain/security/advisories/new)
 (preferred), or by emailing the maintainer (see the git commit history for
 the contact address).
 
