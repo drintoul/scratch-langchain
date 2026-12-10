@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lint
+        run: pipx run ruff check .
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scan for secrets
+        if: github.actor != 'dependabot[bot]'
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Audit dependencies
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate compose config
+        run: |
+          printf 'OLLAMA_HOST=http://x\nOLLAMA_MODEL=x\n' > .env
+          docker compose config --quiet
+          rm .env
+      - name: Build image
+        run: docker build -t scratch-langchain-app .
+      - name: Start Ollama
+        run: |
+          docker network create e2e
+          docker run -d --name ollama --network e2e ollama/ollama
+      - name: Pull model
+        run: |
+          docker exec ollama sh -c 'until ollama list >/dev/null 2>&1; do sleep 2; done'
+          docker exec ollama ollama pull smollm2:135m
+      - name: Run app
+        run: >-
+          docker run --rm --network e2e
+          -e OLLAMA_HOST=http://ollama:11434
+          -e OLLAMA_MODEL=smollm2:135m
+          scratch-langchain-app | tee output.txt
+      - name: Assert output
+        run: test -s output.txt
+      - name: Cleanup
+        if: always()
+        run: docker rm -f ollama; docker network rm e2e

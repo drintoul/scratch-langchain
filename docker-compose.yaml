@@ -1,0 +1,8 @@
+services:
+  app:
+    container_name: langchain-app
+    build: .
+    image: scratch-langchain-app:latest
+    env_file: .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
