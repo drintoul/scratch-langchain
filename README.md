@@ -38,24 +38,31 @@ docker compose up --build
 The `app` container sends one `invoke("Say hello world!")` to the model,
 prints the response, and exits.
 
+`app.py` is bind-mounted into the container, so later `docker compose up`
+runs pick up local edits without `--build`. A rebuild is only needed when
+`requirements.txt` or `Dockerfile` changes.
+
 To run without compose, pass the env file and the host mapping manually:
 
 ```sh
 docker run --env-file .env --add-host=host.docker.internal:host-gateway scratch-langchain-app:latest
 ```
 
+(The plain `docker run` has no bind mount — add `-v ./app.py:/app/app.py`
+if you want the same live-edit behavior.)
+
 ## Files
 
-| File                  | Purpose                                        |
-| --------------------- | ---------------------------------------------- |
-| `app.py`              | LangChain hello-world (`ChatOllama.invoke`)    |
-| `Dockerfile`          | `python:3.12-slim` image that runs `app.py`    |
-| `requirements.txt`    | Python deps (`langchain-ollama`)               |
-| `docker-compose.yaml` | Single `app` service (`langchain-app`)         |
-| `.env`                | Secrets/config (gitignored)                    |
-| `.env.example`        | Committed template for `.env`                  |
-| `.dockerignore`       | Keeps `.env` and other files out of the image  |
-| `.github/`            | CI/release workflows and Dependabot config     |
+| File                  | Purpose                                            |
+| --------------------- | -------------------------------------------------- |
+| `app.py`              | LangChain hello-world (`ChatOllama.invoke`)        |
+| `Dockerfile`          | `python:3.13-slim` image that runs `app.py`        |
+| `requirements.txt`    | Python deps (`langchain-ollama`)                   |
+| `docker-compose.yaml` | Single `app` service; bind-mounts `app.py`         |
+| `.env`                | Secrets/config (gitignored)                        |
+| `.env.example`        | Committed template for `.env`                      |
+| `.dockerignore`       | Keeps `.env` and other files out of the image      |
+| `.github/`            | Commented CI/release workflows + Dependabot config |
 
 ## CI/CD
 

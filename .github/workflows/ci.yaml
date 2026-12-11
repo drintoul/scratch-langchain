@@ -2,13 +2,16 @@ name: CI
 
 on:
   push:
-    branches: [main]
-  pull_request:
+    branches: [main]        # run on every push to main
+  pull_request:             # and on every PR
 
+# Least-privilege GITHUB_TOKEN: the jobs only need to read the repo.
 permissions:
   contents: read
 
 jobs:
+  # Style/import lint via ruff. pipx fetches and runs it on the fly, so
+  # no setup-python step or version pin is needed.
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -20,6 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # Scan git history for accidentally committed secrets. Skipped for
+      # Dependabot PRs, which run without access to secrets.GITHUB_TOKEN
+      # and would fail.
       - name: Scan for secrets
         if: github.actor != 'dependabot[bot]'
         uses: gitleaks/gitleaks-action@v2
@@ -27,17 +33,22 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.12"    # only runs pip-audit; independent of the app's Python version
       - name: Audit dependencies
+        # Fails the job if any pinned dep has a known CVE (PyPA advisory DB).
         run: |
           pip install pip-audit
           pip-audit -r requirements.txt
 
+  # Build the image and run it against a real Ollama server inside the
+  # job. Proves the container actually starts and produces output.
   e2e:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Validate compose config
+        # docker-compose.yaml requires .env (env_file), so write dummy
+        # values just to satisfy the parser, then remove the file.
         run: |
           printf 'OLLAMA_HOST=http://x\nOLLAMA_MODEL=x\n' > .env
           docker compose config --quiet
@@ -45,21 +56,27 @@ jobs:
       - name: Build image
         run: docker build -t scratch-langchain-app .
       - name: Start Ollama
+        # Dedicated docker network so the app container can reach Ollama
+        # by hostname instead of host.docker.internal.
         run: |
           docker network create e2e
           docker run -d --name ollama --network e2e ollama/ollama
       - name: Pull model
+        # Wait for the Ollama API to accept connections, then pull a tiny
+        # model to keep the job fast.
         run: |
           docker exec ollama sh -c 'until ollama list >/dev/null 2>&1; do sleep 2; done'
           docker exec ollama ollama pull smollm2:135m
       - name: Run app
+        # OLLAMA_HOST points at the container name on the shared network.
+        # stdout is teed to output.txt for the assertion step.
         run: >-
           docker run --rm --network e2e
           -e OLLAMA_HOST=http://ollama:11434
           -e OLLAMA_MODEL=smollm2:135m
           scratch-langchain-app | tee output.txt
       - name: Assert output
-        run: test -s output.txt
+        run: test -s output.txt   # passes if the app printed anything at all
       - name: Cleanup
-        if: always()
+        if: always()              # remove the Ollama container + network even on failure
         run: docker rm -f ollama; docker network rm e2e

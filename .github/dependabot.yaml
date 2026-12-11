@@ -1,14 +1,25 @@
+# Dependabot: opens PRs weekly when newer versions of tracked
+# dependencies are published. Each entry below watches one ecosystem.
+# https://docs.github.com/en/code-security/dependabot/dependabot-version-updates
 version: 2
 updates:
+  # Python packages pinned in requirements.txt (currently langchain-ollama).
   - package-ecosystem: pip
-    directory: /
+    directory: /            # where requirements.txt lives, relative to repo root
     schedule:
-      interval: weekly
+      interval: weekly      # also accepts "daily" or "monthly"
+
+  # Actions referenced in .github/workflows/*.yaml
+  # (e.g. would propose actions/checkout@v8 when released).
   - package-ecosystem: github-actions
-    directory: /
+    directory: /            # scans .github/workflows automatically
     schedule:
       interval: weekly
+
+  # Base image in the Dockerfile. Since it's digest-pinned, these PRs bump
+  # the @sha256 to the tag's latest build — this is how base-image
+  # security patches get picked up.
   - package-ecosystem: docker
-    directory: /
+    directory: /            # where the Dockerfile lives
     schedule:
       interval: weekly

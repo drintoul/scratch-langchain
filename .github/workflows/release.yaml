@@ -2,22 +2,29 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*"]            # triggered only by pushing a version tag like v1.2.3
 
 permissions:
-  contents: read
-  packages: write
+  contents: read            # needed to check out the repo
+  packages: write           # needed to push images to GHCR
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+
+      # Log in to GitHub Container Registry with the workflow's own
+      # GITHUB_TOKEN — no personal access token or stored secret needed.
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Turn the git tag into image tags. For v1.2.3 this produces
+      # "1.2.3" and "1.2" (plus OCI-standard image labels). Requires the
+      # tag to be valid semver, so v1.2.3 works but v1.2 would not match.
       - uses: docker/metadata-action@v6
         id: meta
         with:
@@ -25,6 +32,8 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
+
+      # Build the Dockerfile and push it as ghcr.io/<owner>/<repo>:<tag>.
       - uses: docker/build-push-action@v7
         with:
           push: true
